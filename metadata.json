@@ -1,0 +1,6 @@
+{
+  "name": "ATP Odyssey",
+  "description": "Guide a glucose molecule through the four stages of aerobic respiration, collect oxygen, and generate ATP energy.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

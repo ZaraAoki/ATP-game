@@ -1,0 +1,276 @@
+{
+  "entities": {
+    "PlayerProfile": {
+      "title": "PlayerProfile",
+      "description": "Private full account save state for a player using native Firestore maps and lists.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the player."
+        },
+        "username": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 24,
+          "pattern": "^[a-zA-Z0-9 _\\-]+$",
+          "description": "Player chosen display username."
+        },
+        "unlockedStages": {
+          "type": "array",
+          "items": { "type": "integer" },
+          "description": "List of unlocked stage indices (0-4)."
+        },
+        "completedStages": {
+          "type": "array",
+          "items": { "type": "integer" },
+          "description": "List of completed stage indices (0-4)."
+        },
+        "highestScore": {
+          "type": "integer",
+          "description": "Highest total score recorded for this account."
+        },
+        "highestAtp": {
+          "type": "integer",
+          "description": "Highest ATP earned in a single run (0-38)."
+        },
+        "stageBestScores": {
+          "type": "object",
+          "properties": {
+            "s0": { "type": "integer" },
+            "s1": { "type": "integer" },
+            "s2": { "type": "integer" },
+            "s3": { "type": "integer" },
+            "s4": { "type": "integer" }
+          },
+          "required": ["s0", "s1", "s2", "s3", "s4"],
+          "description": "Best stage scores keyed by s0..s4."
+        },
+        "quizResults": {
+          "type": "object",
+          "properties": {
+            "s0": { "$ref": "#/entities/QuizEntryMap" },
+            "s1": { "$ref": "#/entities/QuizEntryMap" },
+            "s2": { "$ref": "#/entities/QuizEntryMap" },
+            "s3": { "$ref": "#/entities/QuizEntryMap" },
+            "s4": { "$ref": "#/entities/QuizEntryMap" }
+          },
+          "required": ["s0", "s1", "s2", "s3", "s4"],
+          "description": "Checkpoint quiz completion status keyed by s0..s4."
+        },
+        "hasProgress": {
+          "type": "boolean",
+          "description": "Whether currentProgress contains an active mid-run checkpoint."
+        },
+        "currentProgress": {
+          "type": "object",
+          "properties": {
+            "stageIndex": { "type": "integer" },
+            "difficulty": { "type": "string", "enum": ["guided", "standard", "sprint"] },
+            "atpCount": { "type": "integer" },
+            "score": { "type": "integer" },
+            "o2Delivered": { "type": "integer" },
+            "co2Cleared": { "type": "integer" },
+            "h2oMade": { "type": "integer" },
+            "elapsedSeconds": { "type": "integer" },
+            "updatedAtIso": { "type": "string" }
+          },
+          "required": [
+            "stageIndex",
+            "difficulty",
+            "atpCount",
+            "score",
+            "o2Delivered",
+            "co2Cleared",
+            "h2oMade",
+            "elapsedSeconds",
+            "updatedAtIso"
+          ]
+        },
+        "settings": {
+          "type": "object",
+          "properties": {
+            "muted": { "type": "boolean" },
+            "volume": { "type": "number" },
+            "difficulty": { "type": "string", "enum": ["guided", "standard", "sprint"] },
+            "touchControls": { "type": "string", "enum": ["auto", "on", "off"] },
+            "reducedMotion": { "type": "boolean" }
+          },
+          "required": ["muted", "volume", "difficulty", "touchControls", "reducedMotion"]
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when account save state was last updated."
+        }
+      },
+      "required": [
+        "ownerUid",
+        "username",
+        "unlockedStages",
+        "completedStages",
+        "highestScore",
+        "highestAtp",
+        "stageBestScores",
+        "quizResults",
+        "hasProgress",
+        "currentProgress",
+        "settings",
+        "updatedAt"
+      ]
+    },
+    "QuizEntryMap": {
+      "title": "QuizEntryMap",
+      "description": "Quiz answer status for a stage.",
+      "type": "object",
+      "properties": {
+        "answered": { "type": "boolean" },
+        "correct": { "type": "boolean" },
+        "selectedIndex": { "type": "integer" }
+      },
+      "required": ["answered", "correct", "selectedIndex"]
+    },
+    "LeaderboardPlayer": {
+      "title": "LeaderboardPlayer",
+      "description": "Public non-PII aggregated leaderboard stats for a player, ranked by average score.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the player."
+        },
+        "username": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 24,
+          "pattern": "^[a-zA-Z0-9 _\\-]+$",
+          "description": "Player chosen display username."
+        },
+        "gamesPlayed": {
+          "type": "integer",
+          "description": "Total completed games recorded by this player."
+        },
+        "totalScore": {
+          "type": "integer",
+          "description": "Cumulative score across all recorded games."
+        },
+        "totalTimeSeconds": {
+          "type": "integer",
+          "description": "Cumulative play duration in seconds across all recorded games."
+        },
+        "avgScore": {
+          "type": "number",
+          "description": "Average score across all games (used for leaderboard ranking)."
+        },
+        "avgTimeSeconds": {
+          "type": "number",
+          "description": "Average completion time in seconds across all games."
+        },
+        "highestScore": {
+          "type": "integer",
+          "description": "Highest single-game score achieved."
+        },
+        "bestTimeSeconds": {
+          "type": "integer",
+          "description": "Fastest completion time in seconds."
+        },
+        "bestAtp": {
+          "type": "integer",
+          "description": "Maximum ATP earned in a single game (0-38)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": [
+        "ownerUid",
+        "username",
+        "gamesPlayed",
+        "totalScore",
+        "totalTimeSeconds",
+        "avgScore",
+        "avgTimeSeconds",
+        "highestScore",
+        "bestTimeSeconds",
+        "bestAtp",
+        "updatedAt"
+      ]
+    },
+    "PersonalGameRun": {
+      "title": "PersonalGameRun",
+      "description": "Individual game play record belonging to a specific player.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the player."
+        },
+        "username": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 24,
+          "pattern": "^[a-zA-Z0-9 _\\-]+$",
+          "description": "Username active during this game run."
+        },
+        "score": {
+          "type": "integer",
+          "description": "Final score for this run."
+        },
+        "timeSeconds": {
+          "type": "integer",
+          "description": "Total run duration in seconds."
+        },
+        "atpTotal": {
+          "type": "integer",
+          "description": "ATP earned in this run (0-38)."
+        },
+        "o2Delivered": {
+          "type": "integer",
+          "description": "Total O2 collected during this run."
+        },
+        "difficulty": {
+          "type": "string",
+          "enum": ["guided", "standard", "sprint"],
+          "description": "Difficulty pace for this run."
+        },
+        "outcome": {
+          "type": "string",
+          "enum": ["completed", "depleted"],
+          "description": "Whether the player completed all stages or ran out of health."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the run finished."
+        }
+      },
+      "required": [
+        "ownerUid",
+        "username",
+        "score",
+        "timeSeconds",
+        "atpTotal",
+        "o2Delivered",
+        "difficulty",
+        "outcome",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/players/{userId}": {
+      "schema": { "$ref": "#/entities/PlayerProfile" },
+      "description": "Private full account save state per authenticated player."
+    },
+    "/leaderboardPlayers/{playerId}": {
+      "schema": { "$ref": "#/entities/LeaderboardPlayer" },
+      "description": "Shared public leaderboard summaries per player, ordered by avgScore."
+    },
+    "/players/{userId}/personalGames/{gameId}": {
+      "schema": { "$ref": "#/entities/PersonalGameRun" },
+      "description": "Private personal game history subcollection per player."
+    }
+  }
+}

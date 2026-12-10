@@ -1,0 +1,282 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidUsername(name) {
+      return name is string && name.size() >= 2 && name.size() <= 24 && name.matches('^[a-zA-Z0-9 _\\-]+$');
+    }
+
+    function isValidStageScore(val) {
+      return val is int && val >= 0 && val <= 1000000;
+    }
+
+    function isValidStageBestScores(m) {
+      return m is map
+        && m.keys().hasAll(['s0', 's1', 's2', 's3', 's4'])
+        && m.keys().hasOnly(['s0', 's1', 's2', 's3', 's4'])
+        && isValidStageScore(m.s0)
+        && isValidStageScore(m.s1)
+        && isValidStageScore(m.s2)
+        && isValidStageScore(m.s3)
+        && isValidStageScore(m.s4);
+    }
+
+    function isValidQuizEntry(q) {
+      return q is map
+        && q.keys().hasAll(['answered', 'correct', 'selectedIndex'])
+        && q.keys().hasOnly(['answered', 'correct', 'selectedIndex'])
+        && q.answered is bool
+        && q.correct is bool
+        && q.selectedIndex is int && q.selectedIndex >= -1 && q.selectedIndex <= 3;
+    }
+
+    function isValidQuizResults(m) {
+      return m is map
+        && m.keys().hasAll(['s0', 's1', 's2', 's3', 's4'])
+        && m.keys().hasOnly(['s0', 's1', 's2', 's3', 's4'])
+        && isValidQuizEntry(m.s0)
+        && isValidQuizEntry(m.s1)
+        && isValidQuizEntry(m.s2)
+        && isValidQuizEntry(m.s3)
+        && isValidQuizEntry(m.s4);
+    }
+
+    function isValidProgress(p) {
+      return p is map
+        && p.keys().hasAll([
+          'stageIndex',
+          'difficulty',
+          'atpCount',
+          'score',
+          'o2Delivered',
+          'co2Cleared',
+          'h2oMade',
+          'elapsedSeconds',
+          'updatedAtIso'
+        ])
+        && p.keys().hasOnly([
+          'stageIndex',
+          'difficulty',
+          'atpCount',
+          'score',
+          'o2Delivered',
+          'co2Cleared',
+          'h2oMade',
+          'elapsedSeconds',
+          'updatedAtIso'
+        ])
+        && p.stageIndex is int && p.stageIndex >= 0 && p.stageIndex <= 4
+        && p.difficulty in ['guided', 'standard', 'sprint']
+        && p.atpCount is int && p.atpCount >= 0 && p.atpCount <= 38
+        && p.score is int && p.score >= 0 && p.score <= 1000000
+        && p.o2Delivered is int && p.o2Delivered >= 0 && p.o2Delivered <= 10000
+        && p.co2Cleared is int && p.co2Cleared >= 0 && p.co2Cleared <= 10000
+        && p.h2oMade is int && p.h2oMade >= 0 && p.h2oMade <= 10000
+        && p.elapsedSeconds is int && p.elapsedSeconds >= 0 && p.elapsedSeconds <= 1000000
+        && p.updatedAtIso is string && p.updatedAtIso.size() <= 40;
+    }
+
+    function isValidSettings(s) {
+      return s is map
+        && s.keys().hasAll(['muted', 'volume', 'difficulty', 'touchControls', 'reducedMotion'])
+        && s.keys().hasOnly(['muted', 'volume', 'difficulty', 'touchControls', 'reducedMotion'])
+        && s.muted is bool
+        && s.volume is number && s.volume >= 0 && s.volume <= 1
+        && s.difficulty in ['guided', 'standard', 'sprint']
+        && s.touchControls in ['auto', 'on', 'off']
+        && s.reducedMotion is bool;
+    }
+
+    function isValidPlayerProfile(data) {
+      return data.keys().hasAll([
+        'ownerUid',
+        'username',
+        'unlockedStages',
+        'completedStages',
+        'highestScore',
+        'highestAtp',
+        'stageBestScores',
+        'quizResults',
+        'hasProgress',
+        'currentProgress',
+        'settings',
+        'updatedAt'
+      ]) && data.keys().hasOnly([
+        'ownerUid',
+        'username',
+        'unlockedStages',
+        'completedStages',
+        'highestScore',
+        'highestAtp',
+        'stageBestScores',
+        'quizResults',
+        'hasProgress',
+        'currentProgress',
+        'settings',
+        'updatedAt'
+      ])
+      && data.ownerUid is string
+      && data.ownerUid == request.auth.uid
+      && isValidUsername(data.username)
+      && data.unlockedStages is list && data.unlockedStages.size() >= 1 && data.unlockedStages.size() <= 5 && data.unlockedStages.hasOnly([0, 1, 2, 3, 4])
+      && data.completedStages is list && data.completedStages.size() <= 5 && data.completedStages.hasOnly([0, 1, 2, 3, 4])
+      && data.highestScore is int && data.highestScore >= 0 && data.highestScore <= 1000000
+      && data.highestAtp is int && data.highestAtp >= 0 && data.highestAtp <= 38
+      && isValidStageBestScores(data.stageBestScores)
+      && isValidQuizResults(data.quizResults)
+      && data.hasProgress is bool
+      && isValidProgress(data.currentProgress)
+      && isValidSettings(data.settings)
+      && data.updatedAt == request.time;
+    }
+
+    function isValidLeaderboardPlayer(data) {
+      return data.keys().hasAll([
+        'ownerUid',
+        'username',
+        'gamesPlayed',
+        'totalScore',
+        'totalTimeSeconds',
+        'avgScore',
+        'avgTimeSeconds',
+        'highestScore',
+        'bestTimeSeconds',
+        'bestAtp',
+        'updatedAt'
+      ]) && data.keys().hasOnly([
+        'ownerUid',
+        'username',
+        'gamesPlayed',
+        'totalScore',
+        'totalTimeSeconds',
+        'avgScore',
+        'avgTimeSeconds',
+        'highestScore',
+        'bestTimeSeconds',
+        'bestAtp',
+        'updatedAt'
+      ])
+      && data.ownerUid is string
+      && data.ownerUid == request.auth.uid
+      && isValidUsername(data.username)
+      && data.gamesPlayed is int && data.gamesPlayed >= 1 && data.gamesPlayed <= 100000
+      && data.totalScore is int && data.totalScore >= 0 && data.totalScore <= 100000000
+      && data.totalTimeSeconds is int && data.totalTimeSeconds >= 0 && data.totalTimeSeconds <= 100000000
+      && data.avgScore is number && data.avgScore >= 0 && data.avgScore <= 1000000
+      && data.avgTimeSeconds is number && data.avgTimeSeconds >= 0 && data.avgTimeSeconds <= 1000000
+      && data.highestScore is int && data.highestScore >= 0 && data.highestScore <= 1000000
+      && data.bestTimeSeconds is int && data.bestTimeSeconds >= 0 && data.bestTimeSeconds <= 1000000
+      && data.bestAtp is int && data.bestAtp >= 0 && data.bestAtp <= 38
+      && data.updatedAt == request.time;
+    }
+
+    function isValidPersonalGameRun(data) {
+      return data.keys().hasAll([
+        'ownerUid',
+        'username',
+        'score',
+        'timeSeconds',
+        'atpTotal',
+        'o2Delivered',
+        'difficulty',
+        'outcome',
+        'createdAt'
+      ]) && data.keys().hasOnly([
+        'ownerUid',
+        'username',
+        'score',
+        'timeSeconds',
+        'atpTotal',
+        'o2Delivered',
+        'difficulty',
+        'outcome',
+        'createdAt'
+      ])
+      && data.ownerUid is string
+      && data.ownerUid == request.auth.uid
+      && isValidUsername(data.username)
+      && data.score is int && data.score >= 0 && data.score <= 1000000
+      && data.timeSeconds is int && data.timeSeconds >= 0 && data.timeSeconds <= 1000000
+      && data.atpTotal is int && data.atpTotal >= 0 && data.atpTotal <= 38
+      && data.o2Delivered is int && data.o2Delivered >= 0 && data.o2Delivered <= 10000
+      && data.difficulty in ['guided', 'standard', 'sprint']
+      && data.outcome in ['completed', 'depleted']
+      && data.createdAt == request.time;
+    }
+
+    match /players/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && userId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && userId == request.auth.uid
+        && isValidPlayerProfile(incoming());
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && userId == request.auth.uid
+        && existing().ownerUid == request.auth.uid
+        && isValidPlayerProfile(incoming())
+        && incoming().ownerUid == existing().ownerUid;
+    }
+
+    match /leaderboardPlayers/{playerId} {
+      allow get: if isValidId(playerId) && ((isSignedIn() && playerId == request.auth.uid) || (resource != null && resource.data.avgScore >= 0));
+      allow list: if resource.data.avgScore >= 0;
+      allow create: if isVerifiedUser()
+        && isValidId(playerId)
+        && playerId == request.auth.uid
+        && isValidLeaderboardPlayer(incoming());
+      allow update: if isVerifiedUser()
+        && isValidId(playerId)
+        && playerId == request.auth.uid
+        && existing().ownerUid == request.auth.uid
+        && isValidLeaderboardPlayer(incoming())
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'username',
+          'gamesPlayed',
+          'totalScore',
+          'totalTimeSeconds',
+          'avgScore',
+          'avgTimeSeconds',
+          'highestScore',
+          'bestTimeSeconds',
+          'bestAtp',
+          'updatedAt'
+        ]);
+    }
+
+    match /players/{userId}/personalGames/{gameId} {
+      allow get: if isSignedIn() && isValidId(userId) && isValidId(gameId) && userId == request.auth.uid;
+      allow list: if isSignedIn() && isValidId(userId) && userId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidId(gameId)
+        && userId == request.auth.uid
+        && isValidPersonalGameRun(incoming());
+    }
+  }
+}
